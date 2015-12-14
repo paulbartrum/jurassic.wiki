@@ -1,5 +1,3 @@
-!! Future plans
-
 Jurassic version 1 focused on building a correct and complete ECMAScript engine.
 
 Version 2 focused on the following:
