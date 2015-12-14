@@ -1,5 +1,3 @@
-## Calling a JavaScript function from .NET
-
 You can also call a JavaScript function from .NET.
 
 ```c#
