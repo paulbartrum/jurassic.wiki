@@ -35,6 +35,6 @@ Jurassic is an implementation of the ECMAScript language and runtime. It aims to
 * [[Non-standard and deprecated functions]]
 
 ## See Also
-* [[Conformance|conformance]]
-* [[Benchmarks|benchmarks]]
-* [[Future plans|future-plans]]
+* [[Conformance]]
+* [[Benchmarks]]
+* [[Future plans]]
