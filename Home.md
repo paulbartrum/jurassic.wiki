@@ -15,24 +15,24 @@ Jurassic is an implementation of the ECMAScript language and runtime. It aims to
 ## Usage
 
 ### Basic Hosting Scenarios
-* [[Evaluating an expression|evaluating-expressions]]
-* [[Executing a script|executing-script]]
-* [[Accessing and modifying global variables|global-variables]]
-* [[Using the console API|console-api]]
+* [[Evaluating an expression]]
+* [[Executing a script]]
+* [[Accessing and modifying global variables]]
+* [[Using the console API]]
 
 ### Advanced Hosting Scenarios
-* [[Calling a single .NET method from JavaScript|call-method]]
-* [[Calling a JavaScript function from .NET|call-function]]
-* [[Exposing a .NET class to JavaScript|expose-net-class]]
-* [[Loading a script from a custom source|load-script]]
-* [[Threading and concurrency|concurrency]]
+* [[Calling a single .NET method from JavaScript]]
+* [[Calling a JavaScript function from .NET]]
+* [[Exposing a .NET class to JavaScript]]
+* [[Loading a script from a custom source]]
+* [[Threading and concurrency]]
 
 ### Other Topics
-* [[Debugging|debugging]]
-* [[Supported types|supported-types]]
-* [[Compatibility mode|compatibility-mode]]
-* [[Performance tips|performance-tips]]
-* [[Non-standard and deprecated functions|non-standard-deprecated-functions]]
+* [[Debugging]]
+* [[Supported types]]
+* [[Compatibility mode]]
+* [[Performance tips]]
+* [[Non-standard and deprecated functions]]
 
 ## See Also
 * [[Conformance|conformance]]
