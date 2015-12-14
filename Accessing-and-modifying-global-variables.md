@@ -18,7 +18,7 @@ Console.WriteLine(engine.GetGlobalValue<int>("interop"));
 ```
 This code outputs "20" to the console.
 
-Note that you can only set the value of a variable to a [[supported type|supported-types]].
+Note that you can only set the value of a variable to a [[supported type|Supported types]].
 
 
-Next tutorial: [[Using the console API|console-api]]
+Next tutorial: [[Using the console API]]
