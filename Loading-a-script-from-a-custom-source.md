@@ -43,4 +43,4 @@ public class StringScriptSource : ScriptSource
 ```
 
 
-Next tutorial: [[Threading and concurrency|concurrency]]
+Next tutorial: [[Threading and concurrency]]
