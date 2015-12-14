@@ -146,4 +146,4 @@ This example is much more involved, but it supports all of the advanced JavaScri
 * _rand_ utilizes prototypical inheritance.  In this case you have the following prototype chain: random instance (with no properties) -> random prototype (with nextDouble defined) -> object prototype -> null.
 
 
-Next tutorial: [[Loading a script from a custom source|load-script]]
+Next tutorial: [[Loading a script from a custom source]]
