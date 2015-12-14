@@ -1,5 +1,3 @@
-## Evaluating an expression
-
 The following code will evaluate a javascript expression:
 ```c#
 var engine = new Jurassic.ScriptEngine();
@@ -18,4 +16,4 @@ Console.WriteLine(engine.Evaluate<int>("1.5 + 2.4"));
 This code outputs "3" to the console.  (If you are wondering why it returns 3, rather than 4, the conversion to an integer uses the javascript type conversion rules, which specify that numbers are rounded towards zero).  Type coercian is only supported for [[certain types|supported-types]].
 
 
-Next tutorial: [[Executing a script|executing-script]]
+Next tutorial: [[Executing a script]]
