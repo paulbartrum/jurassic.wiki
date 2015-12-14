@@ -1,5 +1,3 @@
-## Executing a script
-
 Executing a script runs a script from start to finish.  For example, to execute the script at "c:\test.js" use the following code:
 
 ```c#
@@ -22,4 +20,4 @@ Note: executing a script is different from evaluating it in the following ways:
 
 The specification uses the terms "global code" and "eval code" to describe these differences.
 
-Next tutorial: [[Accessing and modifying global variables|global-variables]]
+Next tutorial: [[Accessing and modifying global variables]]
