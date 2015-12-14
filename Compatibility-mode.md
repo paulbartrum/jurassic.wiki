@@ -6,7 +6,7 @@ engine.CompatibilityMode = Jurassic.CompatibilityMode.ECMAScript3;
 ```
 
 Setting this flag has the following effects:
-# parseInt() parses octal numbers without requiring an explicit radix.
-# NaN, undefined and Infinity can be modified.
-# The list of reserved keywords becomes much longer (for example, 'abstract' becomes a keyword).
-# "this" is converted to an object at the call site of function calls.
+1. parseInt() parses octal numbers without requiring an explicit radix.
+2. NaN, undefined and Infinity can be modified.
+3. The list of reserved keywords becomes much longer (for example, 'abstract' becomes a keyword).
+4. "this" is converted to an object at the call site of function calls.
