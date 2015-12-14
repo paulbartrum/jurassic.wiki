@@ -1,5 +1,3 @@
-## Using the console API
-
 The [Firebug console API](http://getfirebug.com/wiki/index.php/Console_API) allows javascript programs to write to the console (along with a few other tricks).  It is available for use, but is disabled by default.  To enable it, use the following code:
 
 ```c#
@@ -38,4 +36,4 @@ Specifier | Type
    %f     | floating point number
 
 
-Next tutorial: [[Calling a single .NET method from JavaScript|call-method]]
+Next tutorial: [[Calling a single .NET method from JavaScript]]
