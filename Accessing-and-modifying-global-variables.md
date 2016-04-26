@@ -1,5 +1,3 @@
-## Accessing and modifying global variables
-
 In order to interact with a script, it is useful to be able to modify and retrieve the values of global variables.
 
 For example, say we have the following javascript file (c:\test.js):
