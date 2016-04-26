@@ -25,6 +25,7 @@ geometry["coordinates"] = engine.Array.Construct(
   engine.Array.New(new object[] { -38.1, 122.6 })
 );
 segment["geometry"] = geometry;
+// segment can now be set as a global variable, or passed to a function.
 ```
 
 Next tutorial: [[Using the console API]]
