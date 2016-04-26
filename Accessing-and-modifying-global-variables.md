@@ -19,4 +19,4 @@ This code outputs "20" to the console.
 Note that you can only set the value of a variable to a [[supported type|Supported types]].
 
 
-Next tutorial: [[Using the console API]]
+Next tutorial: [[Creating objects and arrays]]
