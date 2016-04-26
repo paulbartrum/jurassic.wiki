@@ -1,5 +1,3 @@
-## Calling a single .NET method from JavaScript
-
 You can call any .NET from JavaScript using the `SetGlobalFunction` API.  For example:
 
 ```c#
