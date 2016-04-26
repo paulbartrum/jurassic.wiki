@@ -20,6 +20,7 @@ Jurassic is an implementation of the ECMAScript language and runtime. It aims to
 * [[Evaluating an expression]]
 * [[Executing a script]]
 * [[Accessing and modifying global variables]]
+* [[Creating objects and arrays]]
 * [[Using the console API]]
 
 ### Advanced Hosting Scenarios
