@@ -1,19 +1,35 @@
-## Limiting execution time
+Unless you are exposing .NET Values, Methods, Types etc. to a ScriptEngine or its objects, Jurassic runs JavaScripts in an isolated environment so untrusted scripts cannot access external data. However there is still a DoS danger where untrusted scripts can cause the process to terminate or running an endless loop as in the following cases:
+
+## Limiting Recursion Depth
+
+Consider this JavaScript code:
+```javascript
+(function func() {
+    func();
+})();
+```
+If you ran this code with `ScriptEngine.Execute()`, the process would terminate with a `StackOverflowException` due to the infinite recursion, and `StackOverflowExceptions` raised by the CLR cannot be caught as they are considered to corrupt the process state.
+
+In order to protect against such stack overflows you can set `ScriptEngine.RecursionDepthLimit` to limit the maximum number of recursions that user-defined functions are allowed to do. Once a function exceeds this limit, a `StackOverflowException` is thrown by Jurassic (which, in this case, can be caught).
+
+Note that the maximum number of recursions which will work until the stack overflows depends on the thread's *maximum stack size* and on the size of the stack frames created by the compiled functions.
+
+## Limiting Execution Time
 
 Imagine executing a JavaScript like this in Jurassic:
 ```javascript
-for (;;)
+while (true) ;
 ```
 
-If you run such an endless loop using `ScriptEngine.Execute(String code)`, the method would never return.
+If you ran such an endless loop using `ScriptEngine.Execute(String code)`, the method would never return.
 
 Jurassic does not have an built-in way to limit the execution time of a script. Because Jurassic compiles JavaScript methods into IL code, there is no easy way to provide a timeout functionality without affecting performance.
 
-However, it is possible to use Thread.Abort() to raise a `ThreadAbortException` in the thread that executes the script. For example, you could run ScriptEngine.Execute() in a new Thread, and in the current Thread, call `thread.Abort()` if the other thread does not complete after a specific time. You can also use the following helper class for a simple way to apply a timeout to script execution.
+However, it is possible to use `Thread.Abort()` to raise a `ThreadAbortException` in the thread that executes the script. One possibility is to run `ScriptEngine.Execute()` in a new thread and call `thread.Abort()` in the current thread if the new thread does not complete after a specific time. You can also use the following helper class for a simpler way to apply a timeout to script execution.
 
 ### Helper class for limiting script execution time (ScriptTimeoutHelper)
 
-If you don't want to run the script in a different Thread and don't want to deal with ThreadAbortExceptions, and maybe your script can call .NET methods which should not be aborted by a ThreadAbortException (only the script code should), you can use the following `ScriptTimeoutHelper` class that does the management under the hood and provides a simple way to apply a timeout to script execution. <br>
+The following `ScriptTimeoutHelper` class provides a simple and clean way to apply a timeout on JavaScript excecution while running the script in the **same thread** that calls the method, withouth having to deal with other threads and `ThreadAbortExceptions` (which is done under the hood). It also provides a way to mark .NET Callbacks as *critical sections* which should not be aborted when the timeout applies.<br>
 This assumes you are targeting .NET 4.5 or higher and are using Visual Studio 2015 or higher.
 
 ```C#
@@ -25,7 +41,7 @@ using System.Threading.Tasks;
 namespace JurassicTimeoutHelper
 {
     /// <summary>
-    /// Allows to limit execution time of a jurassic script by internally using the
+    /// Allows to limit execution time of a Jurassic Script by internally using the
     /// technique of aborting a thread.
     /// </summary>
     public class ScriptTimeoutHelper
@@ -37,12 +53,13 @@ namespace JurassicTimeoutHelper
         }
 
         /// <summary>
-        /// Runs the specified <see cref="Action"/>, applying the given timeout.
+        /// Runs the specified <see cref="Action"/> in the current thread,
+        /// applying the given timeout.
         /// When the handler times out, a <see cref="ThreadAbortException"/> is
         /// raised in the current thread to break. However, this is managed
         /// internally so it does not affect the caller of this method (i.e. it is
-        /// ensured that a ThreadAbortException does not flow through this method
-        /// or raised after this method returns).
+        /// ensured that a <see cref="ThreadAbortException"/> does not flow through
+        /// this method or raised after this method returns).
         /// </summary>
         /// <exception cref="TimeoutException">Thrown when the handler times 
         /// out.</exception>
@@ -56,7 +73,7 @@ namespace JurassicTimeoutHelper
             if (handler == null)
                 throw new ArgumentException(nameof(handler));
 
-            ExceptionDispatchInfo catchedException = null;
+            ExceptionDispatchInfo caughtException = null;
 
             using (var state = currentState =
                 new HandlerState(Thread.CurrentThread))
@@ -99,7 +116,7 @@ namespace JurassicTimeoutHelper
                              * ThreadAbortException to be thrown which is not
                              * possible in a finally handler.
                              */
-                            catchedException = ExceptionDispatchInfo.Capture(ex);
+                            caughtException = ExceptionDispatchInfo.Capture(ex);
                         }
                         finally
                         {
@@ -156,10 +173,10 @@ namespace JurassicTimeoutHelper
                 }
             }
 
-            // Check if we need to rethrow a catched exception (preserving the
+            // Check if we need to rethrow a caught exception (preserving the
             // original stacktrace).
-            if (catchedException != null)
-                catchedException.Throw();
+            if (caughtException != null)
+                caughtException.Throw();
         }
 
         private async Task RunMonitoringTask(HandlerState state, int timeout)
@@ -213,10 +230,10 @@ namespace JurassicTimeoutHelper
         /// <summary>
         /// Notifies this class that the handler thread is entering a critical
         /// section in which aborting the thread could corrupt the system's state.
-        /// This means aborting the thread is deferred until leaving the critical
-        /// section.
-        /// Note you must call <see cref="ExitCriticalSection"/> once the thread
-        /// left the critical section (ideally in a finally block).
+        /// This means aborting the thread will be deferred until leaving the
+        /// critical section.
+        /// Note that you must call <see cref="ExitCriticalSection"/> in a
+        /// <c>finally</c> block once the thread left the critical section.
         /// </summary>
         public void EnterCriticalSection()
         {
@@ -340,18 +357,21 @@ namespace JurassicTimeoutHelper
 }
 ```
 
-This class starts an async `Task` which waits for the timeout using a `SemaphoreSlim` (so that there is no separate thread blocked by waiting for the timeout). `RunWithTimeout()` catches the `ThreadAbortException` and resets the abort to ensure the thread can continue normally after handling the abort.
+This class starts an asynchronous `Task` which waits for the timeout using a `SemaphoreSlim` (so that there is no separate thread blocked by waiting for the timeout) and then aborts the thread if it did not complete within the timeout. `RunWithTimeout()` catches the `ThreadAbortException` and resets the abort to ensure the thread can continue normally after handling the abort.<br>
+Contrary to what one might think, a `Thread.Abort()` in this case allows to cleanly cancel script execution without side effects (as long as critical sections in .NET Callbacks are marked correctly).
+
+Note that the script is executed on the same thread which called the method, instead of a new thread. This ensures .NET methods handling locks which are called back from Javascript can work correctly.
 
 Now, in your code, instead of writing
 ```c#
 var engine = new ScriptEngine();
-engine.Execute("for (;;);");
+engine.Execute("while (true) ;");
 ```
 you can write:
 ```c#
 var timeoutHelper = new ScriptTimeoutHelper();
 var engine = new ScriptEngine();
-timeoutHelper.RunWithTimeout(() => engine.Execute("for (;;);"), 1000);
+timeoutHelper.RunWithTimeout(() => engine.Execute("while (true) ;"), 1000);
 ```
 You will now get a `TimeoutException` if the JavaScript did not finish within 1 second.
 
@@ -361,11 +381,11 @@ You will now get a `TimeoutException` if the JavaScript did not finish within 1 
 
 Using the `ScriptTimeoutHelper` class means that the code that is currently executing within the `RunWithTimeout` can be aborted by a `ThreadAbortException`. This can be a problem if your scripts are able to call back a .NET method, but the .NET method should not be aborted in the middle of its execution, e.g. because it would leave the system in an inconsistent state.
 
-To handle this problem, call `ScriptTimeoutHelper.EnterCriticalSection()` once your .NET method is called, and call `ScriptTimeoutHelper.ExitCriticalSection()` (ideally in a `finally` block) once your .NET method returns. This ensures a `ThreadAbortException` is delayed until the critical section is left.
+To handle this problem, call `ScriptTimeoutHelper.EnterCriticalSection()` once your .NET method is called, and call `ScriptTimeoutHelper.ExitCriticalSection()` (in a `finally` block) when your .NET method returns. This ensures a `ThreadAbortException` is delayed until the critical section is left.
 
 **Example:**
 
-Imagine you have an API class with a method, that increments three variables:
+Imagine you have an API class with a method that increments three variables:
 ```c#
     class Api
     {
@@ -386,7 +406,7 @@ Imagine you have an API class with a method, that increments three variables:
     }
 ```
 
-Calling `Api.Increment()` should increment all three counters, so it should not happen that a = 5 and b = 6 after the method returns - all three counters should have the same value as long as the `int` variable doesn't overflow. As long as you don't abort a thread (or e.g. a `OutOfMemoryException` occurs), you can expect this to work.
+Calling `Api.Increment()` should increment all three counters, so it should not happen that a = 21 and b = 22 after the method returns - all three counters should have the same value as long as the `int` variable doesn't overflow. As long as you don't abort a thread (or e.g. a `OutOfMemoryException` occurs), you can expect this to work.
 
 Now imagine that you want to allow a JavaScript to call this method, but limit the script's execution time:
 ```c#
@@ -476,3 +496,21 @@ To prevent the thread from being aborted while being in the `Api.Increment()` me
 ```
 
 Now, you can see that every time the script is aborted, all three counters will have the same value. The script will still be aborted after about 1 second, provided that the "critical" method (`Api.Increment()`) does not take very long to execute.
+
+### Recursive calls and Critical Sections
+
+If there is a chance that your .NET callbacks which you have marked as Critical Sections calls again a script function, you cannot use the same `ScriptTimeoutHelper` instance to run it with a timeout because it doesn't allow recursive calls.
+
+Instead, you can create a `Stack<ScriptTimeoutHelper>` and add a new `ScriptTimeoutHelper` instance (`Push`) to the stack each time your .NET code calls JavaScript code, and remove the instance (`Pop`) in a `finally` clause from the stack once the call returns.<br>
+Then, in your callbacks, use the `ScriptTimeoutHelper` that is currently on top of the stack (`Peek`) to call `EnterCriticalSection()` and `ExitCriticalSection()`.
+
+## Additional notes
+
+While limiting the max. recursion depth and the max. execution time can help to safely execute scripts from untrusted sources (thereby limiting DoS surface), a script still could allocate arbitrary amounts of memory, e.g. by infinitely allocating longer strings which will cause an `OutOfMemoryException` raised soon after starting it:
+```javascript
+let s = 'a';
+while (true)
+    s += s;
+```
+
+Currently, there is no way in Jurassic to protect against such unlimited allocations.
