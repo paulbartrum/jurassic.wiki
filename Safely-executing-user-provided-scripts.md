@@ -365,17 +365,21 @@ Note that the script is executed on the same thread which called the method, ins
 Now, in your code, instead of writing
 ```c#
 var engine = new ScriptEngine();
-engine.Execute("while (true) ;");
+var compiledScript = engine.Compile(new StringScriptSource(
+    "while (true) ;"));
+compiledScript.Execute();
 ```
 you can write:
 ```c#
 var timeoutHelper = new ScriptTimeoutHelper();
 var engine = new ScriptEngine();
-timeoutHelper.RunWithTimeout(() => engine.Execute("while (true) ;"), 1000);
+var compiledScript = engine.Compile(new StringScriptSource(
+    "while (true) ;"));
+timeoutHelper.RunWithTimeout(() => compiledScript.Execute(), 1000);
 ```
-You will now get a `TimeoutException` if the JavaScript did not finish within 1 second.
+You will now get a `TimeoutException` if the JavaScript did not finish within 1 second. Note that we use use `ScriptEngine.Compile()` to first compile the script and then applying the timeout only to the actual execution the script.
 
-**Note:** After the `TimeoutException` occured, you should not continue to use the `ScriptEngine` object as it may be in an inconsistent/unusable state. Instead, create a new `ScriptEngine` to run further scripts.
+**Note:** After the `TimeoutException` occured, you should not continue to use the `ScriptEngine` and its associated objects as they may be in an inconsistent/unusable state. Instead, create a new `ScriptEngine` to run further scripts.
 
 ### Critical Sections
 
@@ -438,12 +442,13 @@ Now imagine that you want to allow a JavaScript to call this method, but limit t
 
             try
             {
-                timeoutHelper.RunWithTimeout(() => engine.Execute(@"
+                var compiledScript = engine.Compile(new StringScriptSource(@"
                     while (true) {
                         // Call a .NET API method.
                         api.increment();
                     }
-                "), 1000);
+                "));
+                timeoutHelper.RunWithTimeout(() => compiledScript.Execute(), 1000);
             }
             catch (TimeoutException)
             {
