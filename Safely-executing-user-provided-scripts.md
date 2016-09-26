@@ -73,6 +73,10 @@ namespace JurassicTimeoutHelper
             if (handler == null)
                 throw new ArgumentException(nameof(handler));
 
+            // Throw the TimeoutException immediately when the timeout is 0.
+            if (timeout == 0)
+                throw new TimeoutException();
+
             ExceptionDispatchInfo caughtException = null;
 
             using (var state = currentState =
