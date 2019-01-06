@@ -18,6 +18,19 @@ The default stack size (reserve size) and the stack commit size of the process c
 
 ## Limiting Execution Time
 
+### WARNING:
+This section uses `Thread.Abort()` in order to cancel script execution, which **does not work in .NET Core**, and also it does not prevent endless loops in `finally` clauses, for example:
+```javascript
+try {}
+finally {
+    while (true);
+}
+```
+
+Please see [#85](/paulbartrum/jurassic/issues/85) for more information.
+
+-----
+
 Imagine executing a JavaScript like this in Jurassic:
 ```javascript
 while (true) ;
